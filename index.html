@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAMEPULSE — Acceso al Sistema</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-logo">
+          <span class="pulse-badge"><i data-lucide="activity" size="20"></i></span>
+          GAME<span>PULSE</span>
+        </div>
+        <p class="brand-slogan">« Cada videojuego merece llegar más lejos »</p>
+      </div>
+
+      <div id="login-alert"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="username" class="form-control" placeholder="Ej: jugador, dev, admin" required />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="password" class="form-control" placeholder="••••" required />
+        </div>
+        <button type="submit" id="btn-login" class="btn btn-primary btn-full">
+          <i data-lucide="log-in" size="18"></i> Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="demo-roles">
+        <p>Accesos Rápidos para Sustentación (RBAC - RNF-06)</p>
+        <div class="role-grid">
+          <button type="button" class="role-btn" onclick="quickLogin('jugador')">
+            <strong>Jugador Activo</strong>
+            <span>Checkout, Reembolso, RMA, P2P</span>
+          </button>
+          <button type="button" class="role-btn" onclick="quickLogin('sancionado')">
+            <strong>Jugador Sancionado</strong>
+            <span>Prueba bloqueo RN-18</span>
+          </button>
+          <button type="button" class="role-btn" onclick="quickLogin('dev')">
+            <strong>Desarrollador / QA</strong>
+            <span>Portal Builds y QA</span>
+          </button>
+          <button type="button" class="role-btn" onclick="quickLogin('admin')">
+            <strong>Admin / Operaciones</strong>
+            <span>CDN, Auditoría y Moderación</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script>
+    lucide.createIcons();
+    let failedAttempts = 0;
+    let isLocked = false;
+
+    const form = document.getElementById('login-form');
+    const alertBox = document.getElementById('login-alert');
+    const btnLogin = document.getElementById('btn-login');
+
+    function showAlert(type, msg) {
+      alertBox.innerHTML = `<div class="alert alert-${type}"><span>${msg}</span></div>`;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (isLocked) return;
+
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      const db = Store.getDB();
+      const found = db.users.find(x => x.user === u && x.pass === p);
+
+      if (found) {
+        failedAttempts = 0;
+        Store.setSession(found);
+        window.location.href = 'app.html';
+      } else {
+        failedAttempts++;
+        const remaining = 3 - failedAttempts;
+        if (failedAttempts >= 3) {
+          isLocked = true;
+          btnLogin.disabled = true;
+          showAlert('danger', '<strong>Acceso bloqueado (RN-03):</strong> Superaste los 3 intentos fallidos. Espera 10 segundos para reintentar.');
+          setTimeout(() => {
+            isLocked = false;
+            failedAttempts = 0;
+            btnLogin.disabled = false;
+            alertBox.innerHTML = '';
+          }, 10000);
+        } else {
+          showAlert('warning', `Credenciales incorrectas. Te quedan <strong>${remaining}</strong> intento(s) antes del bloqueo temporal (RN-03).`);
+        }
+      }
+    });
+
+    function quickLogin(username) {
+      const db = Store.getDB();
+      const found = db.users.find(x => x.user === username);
+      if (found) {
+        Store.setSession(found);
+        window.location.href = 'app.html';
+      }
+    }
+  </script>
+</body>
+</html>

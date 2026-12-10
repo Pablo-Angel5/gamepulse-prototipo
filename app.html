@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAMEPULSE — Plataforma Integral</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .help-tip {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--text-muted);
+      color: var(--text-muted); font-size: 0.7rem; font-weight: 700; cursor: help; position: relative;
+    }
+    .help-tip:hover::after {
+      content: attr(data-tip); position: absolute; bottom: 130%; right: 0;
+      background: #18181b; color: #f4f4f6; border: 1px solid var(--primary);
+      padding: 8px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 400;
+      width: 235px; z-index: 60; box-shadow: 0 8px 20px rgba(0,0,0,0.75); line-height: 1.35;
+    }
+    .mini-cover {
+      width: 68px; height: 68px; border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .purchase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-top: 14px; }
+    .elig-pill { margin-top: 10px; padding: 5px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; text-align: center; }
+    .star-btn {
+      background: var(--bg-elevated); border: 1px solid var(--border); color: #fbbf24;
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+    }
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding: 14px 10px 6px; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); margin: 14px 0 6px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar-rect { width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; transition: 0.3s; }
+  </style>
+</head>
+<body>
+  <div class="erp-layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <div class="brand-logo" style="font-size: 1.35rem;">
+            <span class="pulse-badge"><i data-lucide="activity" size="18"></i></span>
+            GAME<span>PULSE</span>
+          </div>
+          <div style="font-size:0.72rem; color:rgba(255,255,255,0.72); margin-top:5px;">Gestión Integral de Videojuegos</div>
+        </div>
+        <div class="sidebar-group-label">Módulos Habilitados</div>
+        <nav class="sidebar-menu" id="nav-menu"></nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <strong id="user-name"></strong>
+          <span id="user-badge" class="badge-role"></span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline" style="flex:1; padding:7px;" title="Reiniciar datos demo" onclick="Store.resetDemo()">
+            <i data-lucide="rotate-ccw" size="14"></i> Reset
+          </button>
+          <button class="btn btn-danger" style="flex:1; padding:7px;" onclick="Store.logout()">
+            <i data-lucide="log-out" size="14"></i> Salir
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-breadcrumb"></div>
+        <div style="font-size:0.82rem; color:var(--text-muted);">
+          <i data-lucide="shield-check" size="15" style="vertical-align:middle; color:#14b8a6;"></i> Control RBAC Activo
+        </div>
+      </header>
+      <main class="container" id="app-view"></main>
+    </div>
+  </div>
+
+  <!-- Datos globales -->
+  <script src="js/store.js"></script>
+  <!-- Módulos separados por archivo -->
+  <script src="js/modules/mod1_checkout.js"></script>
+  <script src="js/modules/mod2_refunds.js"></script>
+  <script src="js/modules/mod3_builds.js"></script>
+  <script src="js/modules/mod4_ops_rma.js"></script>
+  <script src="js/modules/mod5_p2p_sec.js"></script>
+
+  <script>
+    const session = Store.getSession();
+    if (!session) window.location.href = 'index.html';
+
+    document.getElementById('user-name').textContent = session.name;
+    const userBadge = document.getElementById('user-badge');
+    userBadge.textContent = `${session.role}${session.sanctioned ? ' • SANCIONADA' : ''}`;
+    if (session.sanctioned) userBadge.classList.add('badge-sanctioned');
+
+    const ROUTES_BY_ROLE = {
+      JUGADOR: [
+        { id: 'mod1', label: 'Checkout & Pagos (CU-01)', icon: 'credit-card' },
+        { id: 'mod2', label: 'Reembolsos & Soporte (CU-02)', icon: 'life-buoy' },
+        { id: 'mod5_p2p', label: 'Mercado P2P (CU-06)', icon: 'repeat' }
+      ],
+      DESARROLLADOR: [
+        { id: 'mod3', label: 'Portal Builds & QA (CU-03)', icon: 'upload-cloud' }
+      ],
+      ADMIN: [
+        { id: 'mod4', label: 'Operaciones CDN & RMA (CU-04/05)', icon: 'activity' },
+        { id: 'mod5_sec', label: 'Auditoría & Moderación (CU-06)', icon: 'shield-alert' }
+      ]
+    };
+
+    const allowedRoutes = ROUTES_BY_ROLE[session.role] || [];
+    let currentRoute = allowedRoutes[0].id;
+
+    function renderSidebar() {
+      const nav = document.getElementById('nav-menu');
+      nav.innerHTML = allowedRoutes.map(r => `
+        <button class="nav-link ${r.id === currentRoute ? 'active' : ''}" onclick="navigate('${r.id}')">
+          <i data-lucide="${r.icon}" size="17"></i> ${r.label}
+        </button>
+      `).join('');
+      const activeObj = allowedRoutes.find(r => r.id === currentRoute);
+      document.getElementById('topbar-breadcrumb').innerHTML = `GAMEPULSE / <strong>${activeObj.label}</strong>`;
+      lucide.createIcons();
+    }
+
+    function navigate(routeId) {
+      if (typeof buildTimer !== 'undefined' && buildTimer) {
+        clearInterval(buildTimer);
+        buildTimer = null;
+      }
+      currentRoute = routeId;
+      renderSidebar();
+      renderView();
+    }
+
+    function renderView() {
+      const view = document.getElementById('app-view');
+      if (currentRoute === 'mod1') renderModule1(view);
+      else if (currentRoute === 'mod2') renderModule2(view);
+      else if (currentRoute === 'mod3') renderModule3(view);
+      else if (currentRoute === 'mod4') renderModule4(view);
+      else if (currentRoute === 'mod5_p2p') renderModule5Player(view);
+      else if (currentRoute === 'mod5_sec') renderModule5Admin(view);
+      lucide.createIcons();
+    }
+
+    renderSidebar();
+    renderView();
+  </script>
+</body>
+</html>
